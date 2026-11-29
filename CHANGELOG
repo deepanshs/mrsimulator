@@ -170,6 +170,10 @@ Utilities
   ``CustomSampling`` are checked for size and index range, which crashed the
   simulation, and lists and arrays of any numeric type are accepted.
 - ``Simulator.run`` accepts a numpy integer ``method_index``.
+- Fixed loading a file from an absolute Windows path, such as ``C:\\dir\\file.mrsim``,
+  whose drive letter was read as a url scheme.
+- Fixed the build with gcc 14 and later, which rejects an implicit conversion between
+  pointers to complex numbers in the test module.
 - The CLI saves every method when the file holds fewer signal processors than methods,
   ``--n_jobs`` without a value is one job, and the benchmark runs without a terminal.
 - Fixed the CLI output file name, which could write to the filesystem root, and the

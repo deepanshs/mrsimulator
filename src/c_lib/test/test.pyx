@@ -255,9 +255,13 @@ def __batch_wigner_rotation(unsigned int octant_orientations,
 
     cdef np.ndarray[double complex] w2 = np.empty(3*octant_orientations*n_octants, dtype=np.complex128)
     cdef np.ndarray[double complex] w4 = np.empty(5*octant_orientations*n_octants, dtype=np.complex128)
+    # The complex arrays are cast to void pointers. The C type of a complex number
+    # depends on the linear algebra library, and gcc>=14 rejects the implicit conversion
+    # between the pointer types.
     clib.__batch_wigner_rotation(octant_orientations, n_octants,
-                            &wigner_2j_matrices[0], &R2[0], &wigner_4j_matrices[0],
-                            &R4[0], &exp_Im_alpha[0], &w2[0], &w4[0])
+                            &wigner_2j_matrices[0], <void *>&R2[0],
+                            &wigner_4j_matrices[0], <void *>&R4[0],
+                            <void *>&exp_Im_alpha[0], <void *>&w2[0], <void *>&w4[0])
     return w2, w4
 
 @cython.boundscheck(False)

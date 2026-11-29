@@ -188,3 +188,35 @@ def test_flatten_dict_nested():
         "a.b": 1,
         "a.c.d.e": 3,
     }
+
+
+def test_import_json_local_and_remote_paths(tmp_path, monkeypatch):
+    """A local path is opened, also an absolute Windows path, whose drive letter reads
+    as a url scheme. Only a url is downloaded."""
+    import json
+
+    import pytest
+    from mrsimulator.utils import importer
+
+    local = tmp_path / "file.mrsim"
+    local.write_text(json.dumps({"a": 1}))
+
+    calls = []
+
+    def download(url):
+        calls.append(url)
+        return str(local)
+
+    monkeypatch.setattr(importer, "download_file_from_url", download)
+
+    assert importer.import_json(str(local)) == {"a": 1}
+    assert calls == []
+
+    for path in [r"C:\no_such_dir\file.mrsim", "c:/no_such_dir/file.mrsim"]:
+        with pytest.raises(OSError):
+            importer.import_json(path)
+        assert calls == [], path
+
+    url = "https://example.com/file.mrsim"
+    assert importer.import_json(url) == {"a": 1}
+    assert calls == [url]
