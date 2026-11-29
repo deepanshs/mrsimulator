@@ -287,7 +287,9 @@ def test_kernel_grid_checked_again_when_method_grid_changes():
         sf._generate_distribution_spectrum(params, kernel, [model])
 
 
-@pytest.mark.parametrize("complex_fft, increment_sign", [(True, 1), (False, 1), (False, -1)])
+@pytest.mark.parametrize(
+    "complex_fft, increment_sign", [(True, 1), (False, 1), (False, -1)]
+)
 def test_distribution_spectrum_with_apodization(complex_fft, increment_sign):
     """The signal processor of a distribution spectrum convolves the line shape,
     whatever the reciprocal coordinates offset and the convention of the experiment

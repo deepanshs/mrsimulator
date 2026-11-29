@@ -18,6 +18,7 @@ shear_factor_ST_MAS = {
     9: {4.5: 600 / 216},
 }
 
+
 def _fourth_rank_term(spin, m):
     """Fourth-rank second-order quadrupolar term of the Zeeman level m, up to a factor
     independent of m."""

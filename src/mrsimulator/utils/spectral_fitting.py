@@ -779,7 +779,8 @@ def _apply_processor_on_centered_time(processor, spectrum):
     )
     y = spectrum.y[0].components[0]
     y = y[::-1] if descending else y
-    temp = cp.CSDM(dimensions=[sim_dim], dependent_variables=[cp.as_dependent_variable(y)])
+    dv = cp.as_dependent_variable(y)
+    temp = cp.CSDM(dimensions=[sim_dim], dependent_variables=[dv])
     res = processor.apply_operations(dataset=temp).real.y[0].components[0]
 
     out = spectrum.copy()

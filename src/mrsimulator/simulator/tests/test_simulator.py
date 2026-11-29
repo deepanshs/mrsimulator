@@ -710,7 +710,8 @@ def _isotropic_line(shift_in_bins, count, dims, interpolation="linear"):
 
     method = Method(channels=["1H"], spectral_dimensions=[dim() for _ in range(dims)])
     larmor = abs(method.channels[0].larmor_freq(B0=method.magnetic_flux_density))
-    site = Site(isotope="1H", isotropic_chemical_shift=shift_in_bins * 100 / larmor * 1e6)
+    shift = shift_in_bins * 100 / larmor * 1e6
+    site = Site(isotope="1H", isotropic_chemical_shift=shift)
     sim = Simulator(spin_systems=[SpinSystem(sites=[site])], methods=[method])
     sim.config.isotropic_interpolation = interpolation
     sim.run()
@@ -786,7 +787,8 @@ def test_benchmark_methods_do_not_use_deprecated_classes():
 def test_run_method_index_numpy_integer():
     """The method_index is a python or numpy integer, or a list of them."""
     methods = [BlochDecaySpectrum(channels=["1H"]) for _ in range(2)]
-    sim = Simulator(spin_systems=[SpinSystem(sites=[Site(isotope="1H")])], methods=methods)
+    sys = SpinSystem(sites=[Site(isotope="1H")])
+    sim = Simulator(spin_systems=[sys], methods=methods)
     sim.run(method_index=np.int64(1))
     assert sim.methods[0].simulation is None
     assert sim.methods[1].simulation is not None
@@ -813,7 +815,8 @@ def test_static_method_with_two_events():
         method = Method(
             channels=["13C"], rotor_frequency=0, spectral_dimensions=[dim], **kwargs
         )
-        sim = Simulator(spin_systems=[SpinSystem(sites=[_csa_site()])], methods=[method])
+        sys = SpinSystem(sites=[_csa_site()])
+        sim = Simulator(spin_systems=[sys], methods=[method])
         sim.run()
         return sim.methods[0].simulation.y[0].components[0].real
 
@@ -839,7 +842,8 @@ def test_2D_static_spectrum_at_default_rotor_angle():
 
     def simulate(dims):
         method = Method(channels=["13C"], rotor_frequency=0, spectral_dimensions=dims)
-        sim = Simulator(spin_systems=[SpinSystem(sites=[_csa_site()])], methods=[method])
+        sys = SpinSystem(sites=[_csa_site()])
+        sim = Simulator(spin_systems=[sys], methods=[method])
         sim.run()
         return sim.methods[0].simulation.y[0].components[0].real
 
@@ -847,9 +851,9 @@ def test_2D_static_spectrum_at_default_rotor_angle():
     two = simulate([dim(), dim()])
     for axis in [0, 1]:
         projection = two.sum(axis=axis)
-        np.testing.assert_allclose(
-            projection / projection.sum(), one / one.sum(), atol=1e-3 * one.max() / one.sum()
-        )
+        projection = projection / projection.sum()
+        reference = one / one.sum()
+        np.testing.assert_allclose(projection, reference, atol=1e-3 * reference.max())
 
 
 def test_2D_sideband_intensity_is_independent_of_number_of_sidebands():
@@ -872,7 +876,8 @@ def test_2D_sideband_intensity_is_independent_of_number_of_sidebands():
 
     def integral(dims, n_sidebands):
         method = Method(channels=["13C"], spectral_dimensions=dims)
-        sim = Simulator(spin_systems=[SpinSystem(sites=[_csa_site()])], methods=[method])
+        sys = SpinSystem(sites=[_csa_site()])
+        sim = Simulator(spin_systems=[sys], methods=[method])
         sim.config.number_of_sidebands = n_sidebands
         sim.config.integration_density = 20
         sim.run()
@@ -904,7 +909,8 @@ def test_custom_sampling_triangle_mesh_intensity():
             rotor_frequency=0,
             spectral_dimensions=[{"count": 256, "spectral_width": 40000}],
         )
-        sim = Simulator(spin_systems=[SpinSystem(sites=[_csa_site()])], methods=[method])
+        sys = SpinSystem(sites=[_csa_site()])
+        sim = Simulator(spin_systems=[sys], methods=[method])
         sim.config.custom_sampling = zcw_averaging(
             M=M, triangle_mesh=mesh, integration_volume="sphere"
         )

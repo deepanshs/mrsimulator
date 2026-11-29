@@ -636,7 +636,8 @@ def test_triangle_interpolation2D_collinear():
     n0 = 12
     for slope, c in [(3.0, 1.3), (5.0, 0.4), (-3.0, 40.2), (0.5, 2.1)]:
         n1 = 64
-        for f1 in [[2.3, 5.1, 9.8], [1.2, 1.9, 6.4], [3.1, 7.7, 7.9], [-1.5, 4.2, 14.5]]:
+        f1_list = [[2.3, 5.1, 9.8], [1.2, 1.9, 6.4], [3.1, 7.7, 7.9], [-1.5, 4.2, 14.5]]
+        for f1 in f1_list:
             f1 = np.asarray(f1)
             f2 = slope * f1 + c
             amp = np.zeros((n0, 2 * n1))
@@ -683,12 +684,9 @@ def _exact_triangle_2d(f1, f2, n0, n1, steps=40000):
         short_edge = np.where(x <= f1[1], lower, upper)
         short_edge = np.where(np.isfinite(short_edge), short_edge, upper)
         ya, yb = np.minimum(long_edge, short_edge), np.maximum(long_edge, short_edge)
-        overlap = np.clip(
-            np.minimum(yb[:, None], edges[None, 1:])
-            - np.maximum(ya[:, None], edges[None, :-1]),
-            0,
-            None,
-        )
+        top = np.minimum(yb[:, None], edges[None, 1:])
+        bottom = np.maximum(ya[:, None], edges[None, :-1])
+        overlap = np.clip(top - bottom, 0, None)
         res[k] = overlap.sum(axis=0) * (hi - lo) / steps
     return res / _triangle_area(f1, f2)
 

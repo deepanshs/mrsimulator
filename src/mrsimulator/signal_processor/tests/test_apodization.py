@@ -499,7 +499,8 @@ def test_apodization_negative_dim_index():
         )
 
     for negative, positive in [(-1, 1), (-2, 0)]:
-        a = sp.apodization.Gaussian(FWHM="0.1 Hz", dim_index=negative).operate(dataset())
-        b = sp.apodization.Gaussian(FWHM="0.1 Hz", dim_index=positive).operate(dataset())
+        op_a = sp.apodization.Gaussian(FWHM="0.1 Hz", dim_index=negative)
+        op_b = sp.apodization.Gaussian(FWHM="0.1 Hz", dim_index=positive)
+        a, b = op_a.operate(dataset()), op_b.operate(dataset())
         assert np.allclose(a.y[0].components, b.y[0].components)
         assert not np.allclose(a.y[0].components, 1)

@@ -227,7 +227,8 @@ def test_czjzek_analytical_pdf_is_normalized():
     eta grid includes eta=1 or extends beyond the range of eta."""
     cz = CzjzekDistribution(sigma=1.0)
     zeta = np.linspace(-15, 15, 61)
-    for eta in [np.linspace(0, 1, 21), np.linspace(0, 1.2, 25), np.linspace(0, 0.9, 10)]:
+    for eta_max, count in [(1, 21), (1.2, 25), (0.9, 10)]:
+        eta = np.linspace(0, eta_max, count)
         amp = cz.pdf([zeta, eta], analytical=True)[2]
         assert np.allclose(amp.sum(), 1.0), eta[-1]
 

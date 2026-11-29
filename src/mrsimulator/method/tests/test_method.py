@@ -353,7 +353,8 @@ def test_method_json_with_array_simulation():
             )
         ],
     )
-    sim = Simulator(spin_systems=[SpinSystem(sites=[Site(isotope="1H")])], methods=[method])
+    sys = SpinSystem(sites=[Site(isotope="1H")])
+    sim = Simulator(spin_systems=[sys], methods=[method])
     sim.run(pack_as_csdm=False)
     assert isinstance(sim.methods[0].simulation, np.ndarray)
     assert "simulation" not in sim.methods[0].json()

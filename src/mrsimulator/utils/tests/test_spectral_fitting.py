@@ -582,7 +582,8 @@ def test_rotor_frequency_param_index_with_generic_method():
 
     params["mth_1_rotor_frequency"].value = 12050.0
     sf.update_mrsim_obj_from_params(params, sim)
-    rotor_freq = [m.spectral_dimensions[0].events[0].rotor_frequency for m in sim.methods]
+    events = [m.spectral_dimensions[0].events[0] for m in sim.methods]
+    rotor_freq = [ev.rotor_frequency for ev in events]
     assert rotor_freq == [5000, 12050]
 
 
