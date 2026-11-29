@@ -219,3 +219,34 @@ def test_ST_VAS_spin_without_the_satellite_transition():
         ST2_VAS(channels=["87Rb"])
     with pytest.raises(ValueError, match=".*spin.*"):
         ST1_VAS(channels=["13C"])
+
+
+def _c4_c_core(mf, mi, spin):
+    """The fourth-rank second-order quadrupolar spin transition function, c_4, as in
+    STF_cL and STF_f of src/c_lib/include/frequency/spin_transition_functions.h."""
+    f_value = 1.0 - 3.0 * spin * (spin + 1.0)
+    f_value *= mf - mi
+    f_value += 5.0 * (mf**3 - mi**3)
+    f_value *= 0.316227766
+    temp = (spin * (spin + 1.0) - 0.75) * (mf - mi)
+    return -0.1434274331 * temp + -1.2850792082 * f_value
+
+
+def test_fourth_rank_ratio_against_the_c_core():
+    """The ratio which sets the sign of the satellite coherence, and the tabulated
+    shear factors, follow from the c_4 spin transition function of the C core."""
+    from mrsimulator.method.lib.stvas import _fourth_rank_ratio
+    from mrsimulator.method.lib.stvas import shear_factor_ST_MAS
+
+    for two_st, row in shear_factor_ST_MAS.items():
+        st = two_st / 2
+        for spin, k in row.items():
+            # p = -1 coherences: |st - 1><st| satellite and |-1/2><1/2| central.
+            ratio = _c4_c_core(st - 1, st, spin) / _c4_c_core(-0.5, 0.5, spin)
+            assert np.allclose(_fourth_rank_ratio(spin, st), ratio, rtol=1e-8)
+            assert np.allclose(abs(ratio), k, rtol=1e-8), (two_st, spin)
+
+    # the second satellite of spin 7/2 has a negative ratio, as the outer satellites.
+    assert np.allclose(_fourth_rank_ratio(3.5, 2.5), -23 / 45)
+    assert _fourth_rank_ratio(2.5, 1.5) > 0
+    assert _fourth_rank_ratio(1.5, 1.5) < 0
