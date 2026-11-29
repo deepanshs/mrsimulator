@@ -157,10 +157,6 @@ Signal processing
 
 Utilities
 
-- Fixed the Maryland convention conversions: the span is non-negative and the principal
-  components are accepted in any order. Note, a negative span, as returned by earlier
-  versions, and a skew outside [-1, 1] now raise an error. The skew of an isotropic
-  tensor is zero.
 - ``_check_lengths_of_args`` of the collection utilities accepts more than one
   dictionary argument and only scalar arguments, and ``single_site_system_generator``
   accepts the abundance as a tuple or a numpy integer.
