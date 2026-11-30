@@ -178,10 +178,11 @@ def core_simulator(method,
     # if np.all(srfiH == 1e12):
     #     n_dim_sidebands[0] = 1
 
-    # A static spectrum does not depend on the rotor angle. When every event is static
-    # at the same rotor angle, the angle is set to zero, where the frequencies do not
-    # depend on the gamma angle and no gamma averaging is required. This holds for any
-    # number of events and dimensions.
+    # A powder-averaged static spectrum does not depend on the rotor angle. When every
+    # event is static at the same rotor angle, the angle is set to zero, where the
+    # frequencies do not depend on the gamma angle and no gamma averaging is required.
+    # This holds for any number of events and dimensions. A custom sampling is assumed
+    # to be a powder average, and is also evaluated at a zero rotor angle when static.
     if np.all(srfiH == 1e-6) and np.all(rair == rair[0]) and auto_switch:
         rair[:] = 0.0
         n_dim_sidebands[:] = 1

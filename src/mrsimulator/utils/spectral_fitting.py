@@ -187,7 +187,9 @@ def make_signal_processor_params(processors: list):
         processors: List of SignalProcessor objects. The order of the list must match
             the order of the methods in the Simulator object.
     """
-    processors = processors if isinstance(processors, list) else [processors]
+    processors = (
+        list(processors) if isinstance(processors, (list, tuple)) else [processors]
+    )
 
     correct_type = all([isinstance(obj, sp.SignalProcessor) for obj in processors])
     if not correct_type:
@@ -527,8 +529,7 @@ def LMFIT_min_function(
     # processor parameters without processors raise an error.
     if processors is not None:
         processors = _get_processors(sim, processors)
-    update_mrsim_obj_from_params(params, sim, processors)
-    processors = _get_processors(sim, processors)
+    # check the arguments before the parameters are written to sim and processors.
     sigma = [1.0 for _ in sim.methods] if sigma is None else sigma
     sigma = list(sigma) if isinstance(sigma, (list, tuple)) else [sigma]
     sigma = [item.value if hasattr(item, "value") else item for item in sigma]
@@ -539,6 +540,9 @@ def LMFIT_min_function(
         )
 
     _check_for_experiment_data(sim.methods)
+
+    update_mrsim_obj_from_params(params, sim, processors)
+    processors = _get_processors(sim, processors)
 
     sim.run(**sim_kwargs)
 
@@ -637,7 +641,8 @@ def _apply_iso_shift(csdm_obj, iso_shift_ppm, larmor_freq):
 
 def _check_kernel_grid(method, exp_spectrum):
     """Raise a ValueError if the spectral grid of the method used to generate the
-    lineshape kernel differs from the grid of the experiment spectrum. The kernel is
+    lineshape kernel differs from the grid of the experiment spectrum by more than
+    round-off, 0.001 of a bin. The kernel is
     placed directly on the experiment coordinates, so a mismatch, for example, an
     ascending method grid with a descending experiment axis, silently produces a
     shifted or mirrored spectrum."""
@@ -648,9 +653,11 @@ def _check_kernel_grid(method, exp_spectrum):
 
     sd = method.spectral_dimensions[0]
     method_Hz = sd.coordinates_Hz()
-    half_bin = 0.5 * abs(sd.spectral_width / sd.count)
+    # A tolerance of a small fraction of a bin allows for round-off only. A shift of
+    # a fraction of a bin, such as half a bin, misplaces the kernel and is an error.
+    tolerance = 1e-3 * abs(sd.spectral_width / sd.count)
     if exp_Hz.size != method_Hz.size or not np.allclose(
-        exp_Hz, method_Hz, rtol=0, atol=half_bin
+        exp_Hz, method_Hz, rtol=0, atol=tolerance
     ):
         raise ValueError(
             "The spectral grid of the lineshape kernel method does not match the "

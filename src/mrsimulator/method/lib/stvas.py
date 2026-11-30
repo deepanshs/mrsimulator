@@ -26,8 +26,8 @@ def _fourth_rank_term(spin, m):
 
 
 def _fourth_rank_ratio(spin, st):
-    """Ratio of the fourth-rank second-order quadrupolar terms of the satellite
-    transition, |st - 1> to |st>, and the central transition."""
+    """Ratio of the fourth-rank second-order quadrupolar terms of the P=-1 satellite
+    transition, |st> to |st - 1>, and the P=-1 central transition, |1/2> to |-1/2>."""
     satellite = _fourth_rank_term(spin, st - 1) - _fourth_rank_term(spin, st)
     central = _fourth_rank_term(spin, -0.5) - _fourth_rank_term(spin, 0.5)
     return satellite / central
@@ -61,9 +61,10 @@ class ST_VAS(BaseNamedMethod2D):
                 f"{name} requires a half-integer quadrupolar isotope of spin {st} or "
                 f"higher, found spin {spin} for {kwargs['channels'][0]}."
             )
-        # The satellite and the central transition coherences have the same sign when
-        # their fourth-rank second-order terms have the same sign, so that the shear
-        # with a positive factor refocuses the anisotropy.
+        # The satellite coherence has the same sign as the central transition
+        # coherence (P=-1) when the ratio of their fourth-rank second-order terms is
+        # negative, and the opposite sign when the ratio is positive, so that the shear
+        # with the positive factor k = |ratio| refocuses the fourth-rank anisotropy.
         p = -1 if _fourth_rank_ratio(spin, st) < 0 else 1
 
         description = (

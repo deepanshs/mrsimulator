@@ -258,6 +258,18 @@ def test_register_copy_from_copies_the_reference():
     assert np.allclose(Isotope(symbol="29Si-copy-gamma").ref_larmor_ratio, 1.0)
 
 
+def test_register_copy_from_reference_survives_serialization():
+    """The reference of an isotope copied from an isotope is kept on a json round
+    trip, which registers the isotope again from its attributes."""
+    Isotope.register(symbol="27Al-copy-json", copy_from="27Al")
+    copy, parent = Isotope(symbol="27Al-copy-json"), Isotope(symbol="27Al")
+    assert copy.reference.ratio == parent.reference.ratio
+
+    copy = Isotope.parse(copy.json())
+    assert copy.reference.ratio == parent.reference.ratio
+    assert copy.B0_to_ref_freq(9.4) == parent.B0_to_ref_freq(9.4)
+
+
 def test_register_unknown_attribute():
     """An unknown isotope attribute raises an error instead of being ignored."""
     with pytest.raises(ValueError, match=".*spin.*"):

@@ -24,6 +24,8 @@ Simulation (C core)
   and collapsed into a single point.
 - Fixed the zero intensity of delta functions, such as an isotropic site or the
   sidebands at the magic angle, with a custom sampling with ``vertex_indexes``.
+- Fixed 1D delta functions with more than one gamma angle, which were shifted again by
+  their frequency at every gamma angle and spread over several positions.
 - Fixed an out-of-bounds read of the Gaussian interpolation table, which moved most of
   the intensity of a Gaussian delta function by three bins.
 - Fixed the first point of every spectrum of an isotope with a negative gyromagnetic
@@ -58,8 +60,11 @@ Spin systems and isotopes
   was negative, and the anisotropic patterns were mirrored about the isotropic shift.
 - Fixed the reference of 195Pt (Na2PtCl6), which was listed under 185Pt, and the
   reference frequency ratio of 3H, 106.663974, which was low by 1%.
-- ``Isotope.register(copy_from=...)`` copies the reference of the isotope, and raises
-  an error for unrecognized attributes.
+- ``Isotope.register(copy_from=...)`` copies the reference of the isotope, also when
+  the gyromagnetic ratio is given and equals that of the copied isotope, and raises an
+  error for unrecognized attributes. The serialized isotope holds the ``copy_from``
+  symbol, so the reference is kept on a JSON round trip, such as ``Method.parse`` or
+  ``Simulator.load``.
 - A coupling with a ``site_index`` outside the sites of the spin system raises an error
   on ``Simulator.run``, instead of reading out of bounds.
 - ``parse_dict_with_units`` of the tensors and ``Rotation`` no longer modifies the
@@ -117,18 +122,21 @@ Distribution models and fitting
 - The ``affine.Scale`` operation is no longer a fit parameter.
 - ``LineShapeKernel`` can be created without an explicit ``config``.
 - The lineshape kernel grid is now checked against the experiment grid once per
-  experiment and method grid; a mismatch, such as an ascending kernel grid on a descending experiment
-  axis, raises an error instead of producing a mirrored spectrum.
+  experiment and method grid; a mismatch, such as an ascending kernel grid on a
+  descending experiment axis or a shift of a fraction of a bin, raises an error instead
+  of producing a mirrored or shifted spectrum.
 - ``make_LMFIT_params`` supports antisymmetric shielding and J tensors, no longer
   modifies the abundance of the distribution models, and constrains the abundances of
   spin systems and distribution models to a total of 100%, as long as the free
   abundances sum to 100% or less.
 - ``LMFIT_min_function``, ``bestfit``, and ``residuals`` accept the documented
-  ``processors=None`` default, accept a tuple of processors, and raise an error when
-  the number of processors or of ``sigma`` values does not match the number of
-  methods, or when the parameters include signal processor parameters and no
-  processors are given. Note, a call with fewer processors than methods, which fitted
-  only the first methods, now raises an error. ``make_LMFIT_parameters`` forwards all
+  ``processors=None`` default, accept a tuple of processors, as does
+  ``make_LMFIT_params``, and raise an error when the number of processors or of
+  ``sigma`` values does not match the number of methods, or when the parameters
+  include signal processor parameters and no processors are given. The number of
+  processors and of ``sigma`` values is checked before the parameters are written to
+  the simulator. Note, a call with fewer processors than methods, which fitted only the
+  first methods, now raises an error. ``make_LMFIT_parameters`` forwards all
   arguments.
 - ``Mrsimulator`` objects saved without signal processors load again, and
   ``Mrsimulator.parse(..., parse_units=False)`` ignores the file version.
@@ -154,13 +162,18 @@ Signal processing
   and for real-valued datasets.
 - Histogram samples just below the upper edge of the range, whose bin index rounds up
   to the bin count, are counted in the last bin instead of being written out of bounds.
+- Fixed the interpolated 2D histogram, ``histogram2d`` with ``interp=1``, which mixed
+  the units of the sample and the bin index along y. A sample is shared among the four
+  nearest bins with bilinear weights that sum to one.
 
 Utilities
 
 - ``_check_lengths_of_args`` of the collection utilities accepts more than one
   dictionary argument and only scalar arguments, and ``single_site_system_generator``
-  accepts the abundance as a tuple or a numpy integer.
-- An isotropic tensor converts to zero ``zeta`` and ``eta`` instead of a nan ``eta``.
+  accepts the abundance as a tuple or a numpy integer. A tuple argument is checked for
+  length like a list, instead of being silently truncated.
+- An isotropic tensor, also with round-off from a rotation, converts to zero ``zeta``
+  and ``eta`` instead of a nan ``eta``.
 - ``flatten_dict`` keeps the keys of every level.
 - A simulator with a ``custom_sampling`` is serialized. The arrays of
   ``CustomSampling`` are checked for size and index range, which crashed the

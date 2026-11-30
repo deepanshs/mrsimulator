@@ -81,11 +81,7 @@ def nearest_nonmixing_event(event_name, i):
             "on its two sides. Mixing events before the first or after the last "
             "spectral or delay event of a method are not supported."
         )
-    # NOTE: returning index of 0 when non-existent might cause issues when first ev mix?
-    return [
-        i - 1 - (min(lower) if lower != [] else 0),
-        i + (min(upper) if upper != [] else 0),
-    ]
+    return [i - 1 - min(lower), i + min(upper)]
 
 
 def get_mixing_query(spectral_dimensions, index):

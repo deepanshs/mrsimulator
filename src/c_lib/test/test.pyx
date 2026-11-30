@@ -152,9 +152,13 @@ def cosine_of_polar_angles_and_amplitudes(int integration_density=72,
         better powder averaging. The default value is 72.
         Read more on the `Geodesic polyhedron
         <https://en.wikipedia.org/wiki/Geodesic_polyhedron>`_.
+    :ivar interpolation:
+        If True, the amplitudes are for the triangle interpolation. If False, the
+        amplitudes are corrected for binning, with `fix_amplitude_for_binning`. The
+        default value is True.
 
-    :return cos_alpha: The cosine of the azimuthal angle.
-    :return cos_beta: The cosine of the polar angle.
+    :return exp_I_alpha: The complex exponential, exp(i alpha), of the azimuthal angle.
+    :return exp_I_beta: The complex exponential, exp(i beta), of the polar angle.
     :return amp: The amplitude at the given $\alpha$ and $\beta$.
     """
     nt = integration_density

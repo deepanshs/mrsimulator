@@ -41,6 +41,9 @@ class Shear(AffineTransformation):
 
     Args:
         str factor: The shear factor is given as a string with a value and a unit. The
+            unit of the factor is the reciprocal of the product of the units of the two
+            dimensions, so that the product is dimensionless, for example, a
+            dimensionless factor for a time (s) and a frequency (Hz) dimension. The
             default value is 0.
         int dim_index: The shear is applied normal to the CSDM dimension at this index.
             The default is the dimension at index 0.
@@ -53,7 +56,10 @@ class Shear(AffineTransformation):
     Example
     -------
 
-    >>> operation = sp.affine.Shear(factor='143.4 Hz', dim_index=0, parallel=1)
+    >>> # one time and one frequency dimension, a dimensionless factor
+    >>> operation = sp.affine.Shear(factor='-0.5', dim_index=0, parallel=1)
+    >>> # two time dimensions, a factor in Hz^2
+    >>> operation = sp.affine.Shear(factor='143.4 Hz^2', dim_index=0, parallel=1)
     """
 
     factor: Union[float, str] = 0

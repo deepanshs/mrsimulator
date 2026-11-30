@@ -380,3 +380,15 @@ def test_abundance_as_tuple_and_numpy_integer():
         "1H", isotropic_chemical_shift=[1, 2], abundance=np.int64(4)
     )
     assert [s.abundance for s in systems] == [4, 4]
+
+
+def test_abundance_tuple_length_is_checked():
+    """A tuple abundance of the wrong length raises an error, like a list."""
+    import pytest
+    from mrsimulator.utils.collection import single_site_system_generator
+
+    for abundance in [(1, 3, 5), [1, 3, 5]]:
+        with pytest.raises(ValueError, match=".*same length.*"):
+            single_site_system_generator(
+                "1H", isotropic_chemical_shift=[1, 2], abundance=abundance
+            )

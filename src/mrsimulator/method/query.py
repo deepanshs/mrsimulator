@@ -204,7 +204,8 @@ class TransitionQuery(Parseable):
 
     def _is_impossible(self, isotopes, channels, sites_per_channel):
         """Return True if the query requests more sites than available on any
-        channel."""
+        channel present in the spin system. A channel whose isotope is absent from
+        the spin system is ignored."""
         for i, channel_id in enumerate(channels):
             ch_obj = getattr(self, f"ch{i + 1}")
             if ch_obj is None or channel_id not in isotopes:

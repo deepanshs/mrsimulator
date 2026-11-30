@@ -224,8 +224,8 @@ MRS_averaging_scheme *MRS_create_averaging_scheme_from_alpha_beta(
   if (interpolation && positions != NULL) {
     // The amplitude of a triangle is the sum of the amplitudes of its three vertexes.
     // A vertex shares its weight among the triangles that hold it. On a closed mesh
-    // the number of triangles at a vertex is six on average, and not six at every
-    // vertex.
+    // of N vertexes, the number of triangles at a vertex is 6 - 12/N on average, and
+    // differs from vertex to vertex.
     unsigned int i;
     unsigned int *valence = calloc(n_angles, sizeof(unsigned int));
     for (i = 0; i < 3 * position_size; i++) valence[positions[i]]++;

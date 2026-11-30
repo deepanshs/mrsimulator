@@ -279,25 +279,27 @@ class TopHat(Apodization):
     The apodization function follows
 
     .. math::
-        f(x) = 1 \text{if rising_edge} <= x <= \text{falling_edge} ,
+        f(x) = 1 \text{ if rising_edge} <= x < \text{falling_edge} ,
         \text{else} f(x) = 0
 
     where :math:`x` are the coordinates of the dimension, rising_edge is the
     start of the function window, and falling_edge is the end of the
-    function window.
+    function window. The window includes the rising edge and excludes the falling
+    edge. An edge given as a number takes the unit of the other edge, or the unit of
+    the dimension when neither edge has a unit.
 
     Arguments
     ---------
 
     rising_edge:
-        The lowest value in the time domain from which to start the function
-        window. The default value is None which will take the lowest possible
-        value for the supplied dataset.
+        The lowest value of the coordinates from which to start the function
+        window, given as a number or a string with a value and a unit. The default
+        value is -inf. A value of None is also unbounded.
 
     falling_edge:
-        The highest value in the time domain from which to end the function
-        window. The default value is None which will take the largest possible
-        value for the supplied dataset.
+        The value of the coordinates at which to end the function window, given as
+        a number or a string with a value and a unit. The default value is inf. A
+        value of None is also unbounded.
 
     dim_index:
         The index of the CSDM dimension along which the operation is applied. The

@@ -287,6 +287,20 @@ def test_kernel_grid_checked_again_when_method_grid_changes():
         sf._generate_distribution_spectrum(params, kernel, [model])
 
 
+def test_kernel_grid_half_bin_offset():
+    """A method grid offset by half a bin from the experiment grid places the kernel
+    half a bin off, and raises an error."""
+    exp = _experiment("27Al", 9.4, 256, 100e3, True, 1)
+    method = _method_for_experiment(
+        BlochDecayCTSpectrum, "27Al", exp, rotor_frequency=0
+    )
+    sf._check_kernel_grid(method, exp)
+
+    method.spectral_dimensions[0].reference_offset += 0.5 * 100e3 / 256
+    with pytest.raises(ValueError, match="get_spectral_dimensions"):
+        sf._check_kernel_grid(method, exp)
+
+
 @pytest.mark.parametrize(
     "complex_fft, increment_sign", [(True, 1), (False, 1), (False, -1)]
 )
@@ -320,9 +334,7 @@ def test_distribution_spectrum_with_apodization(complex_fft, increment_sign):
             sp.FFT(),
         ]
     )
-    params = sf.make_LMFIT_params(
-        spin_system_models=[model], processors=[processor]
-    )
+    params = sf.make_LMFIT_params(spin_system_models=[model], processors=[processor])
     out = sf._generate_distribution_spectrum(params, kernel, [model], processor)
     res = out.y[0].components[0]
 

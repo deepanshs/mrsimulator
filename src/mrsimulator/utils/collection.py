@@ -305,13 +305,17 @@ def _site_generator(  # noqa: C901
 
 
 def _flatten_item(item):
-    """Flattens multi-dimensional arrays to long array"""
+    """Flattens multi-dimensional arrays, lists and tuples to a long array"""
     if isinstance(item, dict):
         return {
-            k: np.ravel(np.asarray(v)) if isinstance(v, (list, np.ndarray)) else v
+            k: (
+                np.ravel(np.asarray(v))
+                if isinstance(v, (list, tuple, np.ndarray))
+                else v
+            )
             for k, v in item.items()
         }
-    if isinstance(item, (list, np.ndarray)):
+    if isinstance(item, (list, tuple, np.ndarray)):
         return np.ravel(np.asarray(item))
     return item
 

@@ -523,13 +523,27 @@ def test_sigma_length_mismatch():
     assert diff.size == 2 * 64
 
 
+def test_min_function_checks_before_update():
+    """An invalid call raises before the parameters are written to the simulator."""
+    sim = _sim_with_experiments(2)
+    params = sf.make_LMFIT_params(sim)
+    key = next(k for k in params if k.endswith("isotropic_chemical_shift"))
+    params[key].value = 12.0
+
+    with pytest.raises(ValueError, match=".*number of sigma.*"):
+        sf.LMFIT_min_function(params, sim, sigma=[1.0])
+    assert sim.spin_systems[0].sites[0].isotropic_chemical_shift == 0
+
+
 def test_processors_as_tuple():
     """A tuple of processors is a sequence of processors, one per method."""
     sim = _sim_with_experiments(2)
-    params = sf.make_LMFIT_params(sim)
     processors = tuple(
         sp.SignalProcessor(operations=[sp.Scale(factor=1)]) for _ in range(2)
     )
+    params = sf.make_LMFIT_params(sim, processors)
+    assert "SP_0_operation_0_Scale_factor" in params
+    assert "SP_1_operation_0_Scale_factor" in params
     diff = sf.LMFIT_min_function(params, sim, processors)
     assert diff.size == 2 * 64 and np.allclose(diff, 0)
     assert len(sf.bestfit(sim, processors)) == 2

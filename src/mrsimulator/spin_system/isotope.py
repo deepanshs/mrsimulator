@@ -98,11 +98,15 @@ class Isotope(BaseModel):
         return v
 
     def json(self, **kwargs) -> dict:
-        return (
-            self.symbol
-            if self.symbol in ISOTOPE_DATA
-            else get_isotope_dict(self.symbol)
-        )
+        if self.symbol in ISOTOPE_DATA:
+            return self.symbol
+        isotope_dict = get_isotope_dict(self.symbol)
+        # Keep the isotope whose reference a custom isotope takes, so that the
+        # reference is restored when the isotope is registered again on parse.
+        reference = self.custom_isotope_reference.get(self.symbol, None)
+        if reference is not None:
+            isotope_dict["copy_from"] = reference
+        return isotope_dict
 
     # def dict(self, **kwargs) -> dict:
     #     return (
@@ -136,6 +140,7 @@ class Isotope(BaseModel):
             if copy_from is not None
             else DEFAULT_ISOTOPE.copy()
         )
+        copied_gyromagnetic_ratio = kwargs_new["gyromagnetic_ratio"]
         unknown = set(kwargs) - set(DEFAULT_ISOTOPE)
         if unknown:
             raise ValueError(
@@ -149,8 +154,12 @@ class Isotope(BaseModel):
         cls.custom_isotope_data[symbol] = kwargs_new
 
         # A copy with the gyromagnetic ratio of the copied isotope keeps its reference.
+        # The ratio is compared, rather than checked for absence from kwargs, so that
+        # an isotope registered again from its json, which lists every attribute,
+        # keeps its reference.
         cls.custom_isotope_reference.pop(symbol, None)
-        if copy_from is not None and "gyromagnetic_ratio" not in kwargs:
+        same_ratio = kwargs_new["gyromagnetic_ratio"] == copied_gyromagnetic_ratio
+        if copy_from is not None and same_ratio:
             if copy_from in cls.custom_isotope_reference:
                 cls.custom_isotope_reference[symbol] = cls.custom_isotope_reference[
                     copy_from

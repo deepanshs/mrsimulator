@@ -613,7 +613,7 @@ def _fix_basicstrap_asset_lists(app, pagename, templatename, context, doctree):
     # the theme and the version warning banner require. The theme replaces the
     # `_static/jquery.js` entry with its bundled jQuery, so the entry is placed first.
     # The theme also defines DOCUMENTATION_OPTIONS inline; the documentation_options.js
-    # of Sphinx declares it again as a const, which is a syntax error, so it is
+    # of Sphinx>=7.2 declares it again as a const, which is a syntax error, so it is
     # replaced by a script that adds the options and the content root that the search
     # scripts of Sphinx read.
     scripts = [
@@ -627,7 +627,7 @@ def _fix_basicstrap_asset_lists(app, pagename, templatename, context, doctree):
         *scripts,
     ]
 
-    # The search page of the theme loads searchtools.js only. The search of Sphinx>=5
+    # The search page of the theme loads searchtools.js only. The search of Sphinx
     # also reads the stemmer and the stop words from language_data.js.
     if pagename == "search":
         context["script_files"].append("_static/language_data.js")

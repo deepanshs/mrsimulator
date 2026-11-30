@@ -95,6 +95,10 @@ extern void triangle_interpolation2D(double *f11, double *f12, double *f13, doub
  * @param spec A pointer to the starting index of a one-dimensional array
  * @param iso_intrp Linear=0 | Gaussian=1 isotropic interpolation scheme.
  */
+void octahedronDeltaInterpolation(const unsigned int nt, double *freq, double *amp,
+                                  int stride, int n_spec, double *spec,
+                                  unsigned int iso_intrp);
+
 /**
  * @brief Interpolation of a delta function for a user-defined triangle mesh. The
  * amplitude is the sum of the amplitudes over the triangles of the mesh.
@@ -110,10 +114,6 @@ extern void triangle_interpolation2D(double *f11, double *f12, double *f13, doub
 void genericDeltaInterpolation(double *freq, double *amp,
                                const unsigned int position_size, int32_t *positions,
                                int n_spec, double *spec, unsigned int iso_intrp);
-
-void octahedronDeltaInterpolation(const unsigned int nt, double *freq, double *amp,
-                                  int stride, int n_spec, double *spec,
-                                  unsigned int iso_intrp);
 
 extern void octahedronInterpolation(double *spec, double *freq, const unsigned int nt,
                                     double *amp, int stride, int m);

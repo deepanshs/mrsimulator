@@ -102,9 +102,13 @@ def to_haeberlen_params(
     euler_angles = r.as_euler("zyz")
 
     zeta_sigma = eigenvalues[2]
-    # an isotropic tensor has zero anisotropy, and its asymmetry is set to zero.
+    # an isotropic tensor has zero anisotropy, and its asymmetry is set to zero. The
+    # traceless eigenvalues of an isotropic tensor are round-off, such as from a
+    # rotation, when they are below a small fraction of the largest tensor element.
     eta_sigma = 0.0
-    if zeta_sigma != 0:
+    if abs(zeta_sigma) <= 1e-12 * np.abs(tensor).max():
+        zeta_sigma = 0.0
+    else:
         eta_sigma = (eigenvalues[1] - eigenvalues[0]) / eigenvalues[2]
 
     return euler_angles, zeta_sigma, eta_sigma, isotropic_component

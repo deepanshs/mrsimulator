@@ -390,12 +390,11 @@ static inline void bin_triangle_strip_2d(double lo, double hi, double *f1, doubl
 }
 
 static inline void lower_triangle_interpolation_2d(int p, int pmid, bool l_clip,
-                                                   bool r_clip, bool r_clip_r,
-                                                   double top, double *f1, double *f2,
-                                                   double *x10, double *x11, int m1,
-                                                   double *spec,
+                                                   bool r_clip, double top, double *f1,
+                                                   double *f2, double *x10, double *x11,
+                                                   int m1, double *spec,
                                                    unsigned int iso_intrp) {
-  double f10, abs_sdiff, abs_sdiff_2, temp, df1, diff;
+  double f10, df1, diff;
   double amp, denom, line_up, line_down;
   double x00, x01, f01_slope, f02_slope;
 
@@ -410,8 +409,6 @@ static inline void lower_triangle_interpolation_2d(int p, int pmid, bool l_clip,
   // distances (unit slope difference) are used. Unlike the difference of the edge
   // coordinates, the distances are exact for collinear and nearly collinear vertices,
   // where the sides have zero length.
-  abs_sdiff = 1.0;
-  abs_sdiff_2 = 2.0 * abs_sdiff;
 
   spec += 2 * p * m1;
   if (p == pmid) {
@@ -452,9 +449,8 @@ static inline void lower_triangle_interpolation_2d(int p, int pmid, bool l_clip,
   spec += 2 * m1;
 
   // Part 2: After start to before mid bin.
-  temp = diff * abs_sdiff;
-  line_up = temp;
-  line_down = temp + abs_sdiff;
+  line_up = diff;
+  line_down = diff + 1.0;
   denom = line_up + line_down;
 
   diff -= 0.5;
@@ -467,9 +463,9 @@ static inline void lower_triangle_interpolation_2d(int p, int pmid, bool l_clip,
     *x11 += f02_slope;
     quadrilateral_bin(&x00, x11, x10, &x01, line_up, line_down, denom, diff, spec, m1,
                       iso_intrp);
-    line_up += abs_sdiff;
-    line_down += abs_sdiff;
-    denom += abs_sdiff_2;
+    line_up += 1.0;
+    line_down += 1.0;
+    denom += 2.0;
     p++;
     spec += 2 * m1;
   }
@@ -497,12 +493,11 @@ static inline void lower_triangle_interpolation_2d(int p, int pmid, bool l_clip,
 }
 
 static inline void upper_triangle_interpolation_2d(int p, int pmax, bool l_clip,
-                                                   bool r_clip, bool r_clip_l,
-                                                   double top, double *f1, double *f2,
-                                                   double *x10, double *x11, int m1,
-                                                   double *spec,
+                                                   bool r_clip, double top, double *f1,
+                                                   double *f2, double *x10, double *x11,
+                                                   int m1, double *spec,
                                                    unsigned int iso_intrp) {
-  double f21, abs_sdiff, abs_sdiff_2, temp, df2, diff;
+  double f21, temp, df2, diff;
   double amp, denom, line_up, line_down;
   double x00, x01, f12_slope, f02_slope;
 
@@ -514,8 +509,6 @@ static inline void upper_triangle_interpolation_2d(int p, int pmax, bool l_clip,
   f12_slope = (f2[2] - f2[1]) / f21;
   // see lower_triangle_interpolation_2d. The length of the sides of a strip is in
   // proportion to the distance from the vertex f1[2].
-  abs_sdiff = 1.0;
-  abs_sdiff_2 = 2 * abs_sdiff;
 
   spec += 2 * p * m1;
   if (p == pmax) {
@@ -563,7 +556,7 @@ static inline void upper_triangle_interpolation_2d(int p, int pmax, bool l_clip,
   diff += 0.5;
   diff *= df2;
   line_up = line_down;
-  line_down -= abs_sdiff;
+  line_down -= 1.0;
   denom = line_up + line_down;
   while (p < pmax) {
     diff -= df2;
@@ -573,9 +566,9 @@ static inline void upper_triangle_interpolation_2d(int p, int pmax, bool l_clip,
     *x11 += f02_slope;
     quadrilateral_bin(&x00, x11, x10, &x01, line_up, line_down, denom, diff, spec, m1,
                       iso_intrp);
-    line_up -= abs_sdiff;
-    line_down -= abs_sdiff;
-    denom -= abs_sdiff_2;
+    line_up -= 1.0;
+    line_down -= 1.0;
+    denom -= 2.0;
     p++;
     spec += 2 * m1;
   }
@@ -690,12 +683,12 @@ void triangle_interpolation2D(double *freq11, double *freq12, double *freq13,
   bool clips[4];
   get_clipping_conditions(&p, &pmid, &pmax, &m0, clips);
   if (f1[1] >= 0.0) {
-    lower_triangle_interpolation_2d(p, pmid, clips[0], clips[1], clips[2], top, f1, f2,
+    lower_triangle_interpolation_2d(p, pmid, clips[0], clips[1], top, f1, f2,
                                     &freq10_01, &freq11_02, m1, spec, iso_intrp);
   }
   if (f1[2] >= 0.0) {
-    upper_triangle_interpolation_2d(pmid, pmax, clips[2], clips[3], clips[1], top, f1,
-                                    f2, &freq10_01, &freq11_02, m1, spec, iso_intrp);
+    upper_triangle_interpolation_2d(pmid, pmax, clips[2], clips[3], top, f1, f2,
+                                    &freq10_01, &freq11_02, m1, spec, iso_intrp);
   }
 }
 
