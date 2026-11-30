@@ -713,3 +713,87 @@ def test_triangle_interpolation2D_two_vertices_tie_at_window_edge():
         np.testing.assert_allclose(
             amp[:, ::2], expected, atol=2e-6, err_msg=f"{f1}, {f2}"
         )
+
+
+@pytest.mark.parametrize("center", [-1.0, 10.0, 21.0])
+def test_triangle_interpolation1D_random_vs_exact(center):
+    """Random triangles, narrow (within a bin) to wider than the window, centered at
+    the left edge, the middle, and the right edge of the window [0, 20). Each bin must
+    hold the exact area of the triangle within the bin."""
+    n = 20
+    rng = np.random.default_rng(int(center) + 100)
+    for _ in range(1000):
+        width = 10 ** rng.uniform(-1.5, 1.6)  # 0.03 to 40 bins
+        f = list(np.sort(center + width * rng.uniform(-1, 1, 3)))
+        amp_c = np.zeros(2 * n)
+        clib.triangle_interpolation1D(f, amp_c)
+        np.testing.assert_allclose(
+            amp_c[::2], _exact_triangle_bins(f, n), atol=1e-12, err_msg=f"{f}"
+        )
+
+
+def _clip_polygon(poly, axis, value, keep_greater):
+    """Sutherland-Hodgman clip of a convex polygon (list of points) by the half-plane
+    x[axis] >= value (keep_greater) or x[axis] <= value."""
+    out = []
+    for i, a in enumerate(poly):
+        b = poly[(i + 1) % len(poly)]
+        a_in = a[axis] >= value if keep_greater else a[axis] <= value
+        b_in = b[axis] >= value if keep_greater else b[axis] <= value
+        if a_in:
+            out.append(a)
+        if a_in != b_in:
+            out.append(a + (value - a[axis]) / (b[axis] - a[axis]) * (b - a))
+    return out
+
+
+def _polygon_area(poly):
+    if len(poly) < 3:
+        return 0.0
+    p = np.asarray(poly)
+    x, y = p[:, 0], p[:, 1]
+    return 0.5 * abs(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
+
+
+def _exact_triangle_2d_polygon(f1, f2, n0, n1):
+    """Exact fraction of a triangle's area in each bin [i, i+1) x [j, j+1) of a
+    (n0, n1) grid. The 2D interpolation is uniform over the triangle."""
+    tri = [np.array([a, b], dtype=float) for a, b in zip(f1, f2)]
+    total = _polygon_area(tri)
+    res = np.zeros((n0, n1))
+    i_lo, i_hi = max(0, int(np.floor(min(f1)))), min(n0 - 1, int(np.floor(max(f1))))
+    j_lo, j_hi = max(0, int(np.floor(min(f2)))), min(n1 - 1, int(np.floor(max(f2))))
+    for i in range(i_lo, i_hi + 1):
+        row = _clip_polygon(_clip_polygon(tri, 0, i, True), 0, i + 1, False)
+        if len(row) < 3:
+            continue
+        for j in range(j_lo, j_hi + 1):
+            cell = _clip_polygon(_clip_polygon(row, 1, j, True), 1, j + 1, False)
+            res[i, j] = _polygon_area(cell) / total
+    return res
+
+
+@pytest.mark.parametrize("center0", [-0.5, 6.0, 12.5])
+def test_triangle_interpolation2D_random_vs_exact(center0):
+    """Random 2D triangles centered inside the window and across its edges along both
+    dimensions. Each bin must hold the exact fraction of the triangle's area within the
+    bin, including the bins at the edges of the window."""
+    n0 = n1 = 12
+    rng = np.random.default_rng(int(10 * center0) + 200)
+    tested = 0
+    while tested < 200:
+        center = np.array([center0, rng.choice([-0.5, 6.0, 12.5])])
+        width = 10 ** rng.uniform(-0.5, 1.0)  # 0.3 to 10 bins
+        pts = center + width * rng.uniform(-1, 1, (3, 2))
+        if _polygon_area(list(pts)) < 1e-3 * width**2:  # nearly collinear
+            continue
+        tested += 1
+        f1, f2 = list(pts[:, 0]), list(pts[:, 1])
+        amp = np.zeros((n0, 2 * n1))
+        clib.triangle_interpolation2D(f1, f2, amp)
+        np.testing.assert_allclose(
+            amp[:, ::2],
+            _exact_triangle_2d_polygon(f1, f2, n0, n1),
+            atol=1e-9,
+            err_msg=f"{f1}, {f2}",
+        )
