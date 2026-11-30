@@ -137,8 +137,9 @@ def single_site_system_generator(
 
     if abundance is None:
         abundance = np.asarray([1 / n_sites] * n_sites)
-    if isinstance(abundance, (int, float, np.floating)):
+    if isinstance(abundance, (int, float, np.number)):
         abundance = np.asarray([abundance] * n_sites)
+    abundance = np.asarray(abundance)
 
     keep_idxs = np.asarray(abundance > rtol * abundance.max()).nonzero()[0]
 
@@ -304,13 +305,17 @@ def _site_generator(  # noqa: C901
 
 
 def _flatten_item(item):
-    """Flattens multi-dimensional arrays to long array"""
+    """Flattens multi-dimensional arrays, lists and tuples to a long array"""
     if isinstance(item, dict):
         return {
-            k: np.ravel(np.asarray(v)) if isinstance(v, (list, np.ndarray)) else v
+            k: (
+                np.ravel(np.asarray(v))
+                if isinstance(v, (list, tuple, np.ndarray))
+                else v
+            )
             for k, v in item.items()
         }
-    if isinstance(item, (list, np.ndarray)):
+    if isinstance(item, (list, tuple, np.ndarray)):
         return np.ravel(np.asarray(item))
     return item
 
@@ -318,13 +323,13 @@ def _flatten_item(item):
 def _check_lengths_of_args(*args):
     """Raise error when not all lists are the same length. Returns length on success"""
     args = [arg for arg in args if arg is not None]
-    dicts = [
-        list(args.pop(i).values())
-        for i, arg in reversed(list(enumerate(args)))
-        if isinstance(arg, dict)
-    ]
-    dicts = dicts[0] if dicts != [] else []
-    length = {len(lst) for lst in args + dicts if isinstance(lst, (list, np.ndarray))}
+    dict_values = [v for arg in args if isinstance(arg, dict) for v in arg.values()]
+    args = [arg for arg in args if not isinstance(arg, dict)]
+    length = {
+        len(lst) for lst in args + dict_values if isinstance(lst, (list, np.ndarray))
+    }
+    if len(length) == 0:  # only scalar arguments
+        return 1
     if len(length) != 1:
         raise ValueError(
             f"Not all arrays/lists passed were of the same length. {LIST_LEN_ERROR_MSG}"

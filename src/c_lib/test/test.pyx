@@ -129,7 +129,8 @@ def pre_phase_components(unsigned int number_of_sidebands, double rotor_frequenc
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
-def cosine_of_polar_angles_and_amplitudes(int integration_density=72):
+def cosine_of_polar_angles_and_amplitudes(int integration_density=72,
+                                          bool_t interpolation=True):
     r"""
     Calculate the direction cosines and the related amplitudes for
     the positive quadrant of the sphere. The direction cosines corresponds to
@@ -151,20 +152,23 @@ def cosine_of_polar_angles_and_amplitudes(int integration_density=72):
         better powder averaging. The default value is 72.
         Read more on the `Geodesic polyhedron
         <https://en.wikipedia.org/wiki/Geodesic_polyhedron>`_.
+    :ivar interpolation:
+        If True, the amplitudes are for the triangle interpolation. If False, the
+        amplitudes are corrected for binning, with `fix_amplitude_for_binning`. The
+        default value is True.
 
-    :return cos_alpha: The cosine of the azimuthal angle.
-    :return cos_beta: The cosine of the polar angle.
+    :return exp_I_alpha: The complex exponential, exp(i alpha), of the azimuthal angle.
+    :return exp_I_beta: The complex exponential, exp(i beta), of the polar angle.
     :return amp: The amplitude at the given $\alpha$ and $\beta$.
     """
     nt = integration_density
     cdef unsigned int octant_orientations = int((nt+1) * (nt+2)/2)
-    cdef bool_t interploation = True
 
     cdef np.ndarray[double complex] exp_I_alpha = np.empty(octant_orientations, dtype=np.complex128)
     cdef np.ndarray[double complex] exp_I_beta = np.empty(octant_orientations, dtype=np.complex128)
     cdef np.ndarray[double] amp = np.empty(octant_orientations, dtype=np.float64)
 
-    clib.averaging_setup(nt, &exp_I_alpha[0], &exp_I_beta[0], &amp[0], interploation)
+    clib.averaging_setup(nt, &exp_I_alpha[0], &exp_I_beta[0], &amp[0], interpolation)
 
     return exp_I_alpha, exp_I_beta, amp
 
@@ -255,9 +259,13 @@ def __batch_wigner_rotation(unsigned int octant_orientations,
 
     cdef np.ndarray[double complex] w2 = np.empty(3*octant_orientations*n_octants, dtype=np.complex128)
     cdef np.ndarray[double complex] w4 = np.empty(5*octant_orientations*n_octants, dtype=np.complex128)
+    # The complex arrays are cast to void pointers. The C type of a complex number
+    # depends on the linear algebra library, and gcc>=14 rejects the implicit conversion
+    # between the pointer types.
     clib.__batch_wigner_rotation(octant_orientations, n_octants,
-                            &wigner_2j_matrices[0], &R2[0], &wigner_4j_matrices[0],
-                            &R4[0], &exp_Im_alpha[0], &w2[0], &w4[0])
+                            &wigner_2j_matrices[0], <void *>&R2[0],
+                            &wigner_4j_matrices[0], <void *>&R4[0],
+                            <void *>&exp_Im_alpha[0], <void *>&w2[0], <void *>&w4[0])
     return w2, w4
 
 @cython.boundscheck(False)

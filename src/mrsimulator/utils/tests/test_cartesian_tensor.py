@@ -121,3 +121,16 @@ def test_maryland_haeberlen():
 
     lambdas = ct.haeberlen_params_to_maryland(zeta, eta, iso_out)
     np.allclose(lambdas, [span, skew, iso_in])
+
+
+def test_isotropic_tensor():
+    """An isotropic tensor has zero zeta and zero eta, not a nan eta."""
+    _, zeta, eta, iso = ct.to_haeberlen_params(np.eye(3) * 5.0)
+    assert zeta == 0 and eta == 0 and np.allclose(iso, 5.0)
+
+    # a rotated isotropic tensor has round-off traceless eigenvalues
+    from scipy.spatial.transform import Rotation
+
+    L = Rotation.from_euler("zyz", [0.3, 1.1, -0.7]).as_matrix()
+    _, zeta, eta, iso = ct.to_haeberlen_params(L @ (np.eye(3) * 5.0) @ L.T)
+    assert zeta == 0 and eta == 0 and np.allclose(iso, 5.0)

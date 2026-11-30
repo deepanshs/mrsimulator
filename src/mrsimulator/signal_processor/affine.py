@@ -8,6 +8,7 @@ from pydantic.v1 import validator
 
 from ._base import ModuleOperation
 from .utils import _get_broadcast_shape
+from .utils import _multiply_components
 from .utils import _str_to_quantity
 from .utils import CONST
 
@@ -40,6 +41,9 @@ class Shear(AffineTransformation):
 
     Args:
         str factor: The shear factor is given as a string with a value and a unit. The
+            unit of the factor is the reciprocal of the product of the units of the two
+            dimensions, so that the product is dimensionless, for example, a
+            dimensionless factor for a time (s) and a frequency (Hz) dimension. The
             default value is 0.
         int dim_index: The shear is applied normal to the CSDM dimension at this index.
             The default is the dimension at index 0.
@@ -52,7 +56,10 @@ class Shear(AffineTransformation):
     Example
     -------
 
-    >>> operation = sp.affine.Shear(factor='143.4 Hz', dim_index=0, parallel=1)
+    >>> # one time and one frequency dimension, a dimensionless factor
+    >>> operation = sp.affine.Shear(factor='-0.5', dim_index=0, parallel=1)
+    >>> # two time dimensions, a factor in Hz^2
+    >>> operation = sp.affine.Shear(factor='143.4 Hz^2', dim_index=0, parallel=1)
     """
 
     factor: Union[float, str] = 0
@@ -79,9 +86,9 @@ class Shear(AffineTransformation):
         vector_y = _get_broadcast_shape(y_value, self.parallel, n_dim)
 
         xy = vector_x * vector_y
-        unit = 1 / self.property_units["factor"]
-
-        multiplier = unit.to(x.increment.unit * y.increment.unit).value
+        # the product of the coordinates and the factor is dimensionless.
+        unit = 1.0 * x.increment.unit * y.increment.unit * self.property_units["factor"]
+        multiplier = unit.to("").value
 
         # apodization by exp(-i 2π w t a), where w is freq, t is time, and
         # a is the factor.
@@ -90,8 +97,7 @@ class Shear(AffineTransformation):
         dv_indexes = self._get_dv_indexes(self.dv_index, n=len(dataset.y))
 
         for i in dv_indexes:
-            datum = dataset.y[i].components
-            datum *= apodization_vector
+            _multiply_components(dataset.y[i], apodization_vector)
 
         return dataset
 

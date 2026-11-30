@@ -173,3 +173,80 @@ def test_stvas_custom_isotopes():
 
     st1_vas_new = ST1_VAS.parse_dict_with_units(st1_vas_json)
     assert st1_vas == st1_vas_new
+
+
+@pytest.mark.parametrize(
+    "method_class, isotope",
+    [
+        (ST1_VAS, "87Rb"),
+        (ST1_VAS, "27Al"),
+        (ST1_VAS, "51V"),
+        (ST1_VAS, "93Nb"),
+        (ST2_VAS, "27Al"),
+        (ST2_VAS, "51V"),
+        (ST2_VAS, "59Co"),
+        (ST2_VAS, "93Nb"),
+    ],
+)
+def test_ST_VAS_isotropic_dimension_is_refocused(method_class, isotope):
+    """The sheared satellite dimension is free of the second-order anisotropy for
+    every spin. The sign of the satellite coherence follows the sign of the ratio of
+    the fourth-rank second-order terms of the satellite and the central transitions,
+    which is negative for ST2 of spin 7/2."""
+    from mrsimulator import Simulator
+    from mrsimulator import Site
+    from mrsimulator import SpinSystem
+
+    method = method_class(
+        channels=[isotope],
+        spectral_dimensions=[
+            {"count": 512, "spectral_width": 2e4},
+            {"count": 256, "spectral_width": 1e5},
+        ],
+    )
+    site = Site(isotope=isotope, quadrupolar={"Cq": 6e6, "eta": 0.4})
+    sim = Simulator(spin_systems=[SpinSystem(sites=[site])], methods=[method])
+    sim.config.integration_density = 40
+    sim.run()
+    y = sim.methods[0].simulation.y[0].components[0].real
+    projection = y.sum(axis=1)
+    assert (projection > 1e-3 * projection.max()).sum() <= 3
+
+
+def test_ST_VAS_spin_without_the_satellite_transition():
+    """A clear error for a spin without the satellite transition."""
+    with pytest.raises(ValueError, match=".*spin.*"):
+        ST2_VAS(channels=["87Rb"])
+    with pytest.raises(ValueError, match=".*spin.*"):
+        ST1_VAS(channels=["13C"])
+
+
+def _c4_c_core(mf, mi, spin):
+    """The fourth-rank second-order quadrupolar spin transition function, c_4, as in
+    STF_cL and STF_f of src/c_lib/include/frequency/spin_transition_functions.h."""
+    f_value = 1.0 - 3.0 * spin * (spin + 1.0)
+    f_value *= mf - mi
+    f_value += 5.0 * (mf**3 - mi**3)
+    f_value *= 0.316227766
+    temp = (spin * (spin + 1.0) - 0.75) * (mf - mi)
+    return -0.1434274331 * temp + -1.2850792082 * f_value
+
+
+def test_fourth_rank_ratio_against_the_c_core():
+    """The ratio which sets the sign of the satellite coherence, and the tabulated
+    shear factors, follow from the c_4 spin transition function of the C core."""
+    from mrsimulator.method.lib.stvas import _fourth_rank_ratio
+    from mrsimulator.method.lib.stvas import shear_factor_ST_MAS
+
+    for two_st, row in shear_factor_ST_MAS.items():
+        st = two_st / 2
+        for spin, k in row.items():
+            # p = -1 coherences: |st - 1><st| satellite and |-1/2><1/2| central.
+            ratio = _c4_c_core(st - 1, st, spin) / _c4_c_core(-0.5, 0.5, spin)
+            assert np.allclose(_fourth_rank_ratio(spin, st), ratio, rtol=1e-8)
+            assert np.allclose(abs(ratio), k, rtol=1e-8), (two_st, spin)
+
+    # the second satellite of spin 7/2 has a negative ratio, as the outer satellites.
+    assert np.allclose(_fourth_rank_ratio(3.5, 2.5), -23 / 45)
+    assert _fourth_rank_ratio(2.5, 1.5) > 0
+    assert _fourth_rank_ratio(1.5, 1.5) < 0
